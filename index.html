@@ -11,9 +11,161 @@
 
 <body>
 
-    <main>
-        <h1>Погода</h1>
+    <header class="header">
+        <div class="container header__container">
+            <h1 class="header__title">Погода</h1>
+
+            <button class="refresh-button" type="button">
+                ↻ Обновить
+            </button>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container weather-layout">
+
+            <aside class="sidebar">
+                <h2 class="sidebar__title">Мои города</h2>
+
+                <ul class="city-list"></ul>
+
+                <button class="add-city-button" type="button">
+                    + Добавить город
+                </button>
+            </aside>
+
+            <section class="weather">
+
+                <div class="weather__empty">
+                    <h2>Выберите город</h2>
+                    <p>Добавьте город, чтобы узнать прогноз погоды.</p>
+                </div>
+
+                <div class="weather__loading" hidden>
+                    <div class="loader"></div>
+                    <p>Загружаем прогноз погоды...</p>
+                </div>
+
+                <div class="weather__error" hidden>
+                    <h2>Не удалось загрузить погоду</h2>
+                    <p class="weather__error-message">
+                        Попробуйте обновить данные.
+                    </p>
+                </div>
+
+                <div class="weather__content" hidden>
+
+                    <section class="current-weather">
+                        <h2 class="current-weather__city"></h2>
+
+                        <div class="current-weather__icon"></div>
+
+                        <p class="current-weather__temperature"></p>
+
+                        <p class="current-weather__description"></p>
+
+                        <div class="current-weather__range">
+                            <span class="current-weather__max"></span>
+                            <span class="current-weather__min"></span>
+                        </div>
+
+                        <dl class="weather-details">
+                            <div class="weather-details__item">
+                                <dt>Ощущается как</dt>
+                                <dd class="weather-details__feels-like"></dd>
+                            </div>
+
+                            <div class="weather-details__item">
+                                <dt>Влажность</dt>
+                                <dd class="weather-details__humidity"></dd>
+                            </div>
+
+                            <div class="weather-details__item">
+                                <dt>Ветер</dt>
+                                <dd class="weather-details__wind"></dd>
+                            </div>
+
+                            <div class="weather-details__item">
+                                <dt>Последнее обновление</dt>
+                                <dd class="weather-details__updated"></dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="forecast">
+                        <h2 class="forecast__title">
+                            Прогноз на 3 дня
+                        </h2>
+
+                        <ul class="forecast__list"></ul>
+                    </section>
+
+                </div>
+
+            </section>
+
+        </div>
     </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>
+                Данные предоставлены
+                <a href="https://open-meteo.com/"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Open-Meteo
+                </a>
+            </p>
+        </div>
+    </footer>
+
+    <div class="city-modal-overlay" hidden>
+        <section class="city-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="city-modal-title">
+
+            <div class="city-modal__header">
+                <h2 id="city-modal-title" class="city-modal__title">
+                    Добавить город
+                </h2>
+
+                <button class="city-modal__close"
+                        type="button"
+                        aria-label="Закрыть">
+                    ×
+                </button>
+            </div>
+
+            <form class="city-form">
+                <label class="city-form__label" for="city-input">
+                    Название города
+                </label>
+
+                <div class="city-form__search">
+                    <input
+                        class="city-form__input"
+                        id="city-input"
+                        name="city"
+                        type="text"
+                        placeholder="Введите название города"
+                        autocomplete="off"
+                        required
+                    >
+
+                    <ul class="city-form__suggestions" hidden></ul>
+                </div>
+
+                <p class="city-form__error" hidden></p>
+
+                <button class="city-form__submit" type="submit">
+                    Добавить
+                </button>
+            </form>
+
+        </section>
+    </div>
 
     <script src="js/script.js"></script>
 </body>

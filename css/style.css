@@ -21,6 +21,55 @@ button {
     cursor: pointer;
 }
 
-main {
-    padding: 40px 20px;
+[hidden] {
+    display: none !important;
+}
+
+.container {
+    width: 100%;
+    max-width: 1100px;
+
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.header {
+    padding: 20px 0;
+}
+
+.header__container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.main {
+    padding: 20px 0;
+}
+
+.weather-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+}
+
+.city-list,
+.forecast__list,
+.city-form__suggestions {
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.footer {
+    padding: 20px 0;
+
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .weather-layout {
+        grid-template-columns: 1fr;
+    }
 }
