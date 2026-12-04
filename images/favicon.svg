@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#679ac8"/>
+
+    <g stroke="#ffda80" stroke-width="2.5" stroke-linecap="round">
+        <path d="M40 7 V11"/>
+        <path d="M40 7 V11" transform="rotate(45 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(90 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(135 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(180 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(225 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(270 40 25)"/>
+        <path d="M40 7 V11" transform="rotate(315 40 25)"/>
+    </g>
+
+    <circle cx="40" cy="25" r="11" fill="#ffda80"/>
+
+    <path d="M17 51 A10 10 0 0 1 16 31 A14 14 0 0 1 42 34 A9 9 0 1 1 46 51 Z" fill="#f7faff"/>
+</svg>
