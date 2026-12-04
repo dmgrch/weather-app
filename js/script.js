@@ -28,11 +28,22 @@ const cityModalOverlay = document.querySelector(".city-modal-overlay");
 const cityModalCloseButton = document.querySelector(".city-modal__close");
 
 const cityInput = document.querySelector(".city-form__input");
-const cityFormSubmit = document.querySelector(".city-form__submit");
+
+const cityForm = document.querySelector(".city-form");
+const citySuggestions = document.querySelector(".city-form__suggestions");
+const cityFormError = document.querySelector(".city-form__error");
 
 const WEATHER_API_URL = "https://api.open-meteo.com/v1/forecast";
+const GEOCODING_API_URL = "https://geocoding-api.open-meteo.com/v1/search";
+
+const SEARCH_DELAY = 400;
 
 let currentCity = null;
+let cities = [];
+let selectedCity = null;
+let searchTimer;
+let searchVersion = 0;
+let weatherRequestId = 0;
 
 async function getWeather(latitude, longitude) {
     const params = new URLSearchParams({
@@ -51,6 +62,31 @@ async function getWeather(latitude, longitude) {
     }
 
     return await response.json();
+}
+
+async function searchCities(name) {
+    const params = new URLSearchParams({
+        name: name,
+        count: 20,
+        language: "ru",
+        format: "json"
+    });
+
+    const response = await fetch(
+        `${GEOCODING_API_URL}?${params}`
+    );
+
+    if (!response.ok) {
+        throw new Error("Не удалось выполнить поиск городов");
+    }
+
+    const data = await response.json();
+
+    const results = data.results || [];
+
+    return results.filter((city) => {
+        return city.feature_code?.startsWith("PPL");
+    }).slice(0, 5);
 }
 
 function getWeatherInfo(code) {
@@ -233,13 +269,181 @@ function showWeatherError(message) {
     setWeatherState("error");
 }
 
+function showCityError(message) {
+    cityFormError.textContent = message;
+    cityFormError.hidden = false;
+}
+
+function hideCityError() {
+    cityFormError.textContent = "";
+    cityFormError.hidden = true;
+}
+
+function clearSuggestions() {
+    citySuggestions.replaceChildren();
+    citySuggestions.hidden = true;
+}
+
 function openCityModal() {
+    resetCitySearch();
+
     cityModalOverlay.hidden = false;
     cityInput.focus();
 }
 
 function closeCityModal() {
+    resetCitySearch();
+
     cityModalOverlay.hidden = true;
+}
+
+function createCitySuggestion(city) {
+    const item = document.createElement("li");
+    item.className = "city-suggestion";
+
+    const button = document.createElement("button");
+    button.className = "city-suggestion__button";
+    button.type = "button";
+
+    const name = document.createElement("span");
+    name.className = "city-suggestion__name";
+    name.textContent = city.name;
+
+    const region = document.createElement("span");
+    region.className = "city-suggestion__region";
+
+    region.textContent = [city.admin1, city.country]
+        .filter(Boolean)
+        .join(", ");
+
+    button.append(name, region);
+    item.append(button);
+
+    button.addEventListener("click", () => {
+        selectCitySuggestion(city);
+    });
+
+    return item;
+}
+
+function renderCitySuggestions(results) {
+    clearSuggestions();
+
+    if (results.length === 0) {
+        showCityError(
+            "Город не найден. Проверьте название."
+        );
+
+        return;
+    }
+
+    results.forEach((city) => {
+        const item = createCitySuggestion(city);
+
+        citySuggestions.append(item);
+    });
+
+    citySuggestions.hidden = false;
+}
+
+function selectCitySuggestion(city) {
+    selectedCity = {
+        id: city.id,
+        name: city.name,
+        country: city.country || "",
+        region: city.admin1 || "",
+        latitude: city.latitude,
+        longitude: city.longitude
+    };
+
+    cityInput.value = selectedCity.name;
+
+    clearSuggestions();
+    hideCityError();
+}
+
+function handleCityInput() {
+    const query = cityInput.value.trim();
+
+    selectedCity = null;
+
+    clearTimeout(searchTimer);
+    clearSuggestions();
+    hideCityError();
+
+    const version = ++searchVersion;
+
+    if (query.length < 2) {
+        return;
+    }
+
+    searchTimer = setTimeout(async () => {
+        try {
+            const results = await searchCities(query);
+
+            if (version !== searchVersion) {
+                return;
+            }
+
+            renderCitySuggestions(results);
+        } catch (error) {
+            if (version !== searchVersion) {
+                return;
+            }
+
+            console.error(error);
+
+            showCityError(
+                "Не удалось выполнить поиск. Попробуйте ещё раз."
+            );
+        }
+    }, SEARCH_DELAY);
+}
+
+function resetCitySearch() {
+    clearTimeout(searchTimer);
+    searchVersion++;
+
+    selectedCity = null;
+
+    cityForm.reset();
+
+    clearSuggestions();
+    hideCityError();
+}
+
+function handleCitySubmit(event) {
+    event.preventDefault();
+
+    if (!cityInput.value.trim()) {
+        showCityError("Введите название города.");
+        return;
+    }
+
+    if (!selectedCity) {
+        showCityError(
+            "Выберите город из предложенного списка."
+        );
+
+        return;
+    }
+
+    const alreadyExists = cities.some((city) => {
+        return city.id === selectedCity.id;
+    });
+
+    if (alreadyExists) {
+        showCityError("Этот город уже добавлен.");
+        return;
+    }
+
+    cities.push(selectedCity);
+
+    currentCity = selectedCity;
+
+    closeCityModal();
+
+    loadWeather(currentCity);
 }
 
 function handleGeolocationError() {
@@ -280,6 +484,8 @@ function requestGeolocation() {
                 longitude: position.coords.longitude
             };
 
+            cities.push(currentCity);
+
             weatherLoadingMessage.textContent =
                 "Загружаем прогноз погоды...";
 
@@ -297,6 +503,8 @@ function requestGeolocation() {
 }
 
 async function loadWeather(city) {
+    const requestId = ++weatherRequestId;
+
     setWeatherState("loading");
 
     try {
@@ -305,8 +513,16 @@ async function loadWeather(city) {
             city.longitude
         );
 
+        if (requestId !== weatherRequestId) {
+            return;
+        }
+
         renderWeather(city, data);
     } catch (error) {
+        if (requestId !== weatherRequestId) {
+            return;
+        }
+
         console.error(error);
 
         showWeatherError(
@@ -337,6 +553,10 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-cityFormSubmit.disabled = true;
+cityInput.addEventListener("input", handleCityInput);
+
+cityForm.addEventListener("submit", handleCitySubmit);
+
+cityForm.noValidate = true;
 
 requestGeolocation();
