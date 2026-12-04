@@ -1,5 +1,10 @@
 const weatherEmpty = document.querySelector(".weather__empty");
 const weatherContent = document.querySelector(".weather__content");
+const weatherLoading = document.querySelector(".weather__loading");
+const weatherError = document.querySelector(".weather__error");
+const weatherErrorMessage = document.querySelector(".weather__error-message");
+
+const refreshButton = document.querySelector(".refresh-button");
 
 const currentWeatherCity = document.querySelector(".current-weather__city");
 const currentWeatherIcon = document.querySelector(".current-weather__icon");
@@ -200,15 +205,32 @@ function renderForecast(data) {
     }
 }
 
+function setWeatherState(state) {
+    weatherEmpty.hidden = state !== "empty";
+    weatherLoading.hidden = state !== "loading";
+    weatherError.hidden = state !== "error";
+    weatherContent.hidden = state !== "success";
+
+    refreshButton.disabled =
+        state === "loading" || state === "empty";
+}
+
 function renderWeather(city, data) {
     renderCurrentWeather(city, data);
     renderForecast(data);
 
-    weatherEmpty.hidden = true;
-    weatherContent.hidden = false;
+    setWeatherState("success");
+}
+
+function showWeatherError(message) {
+    weatherErrorMessage.textContent = message;
+
+    setWeatherState("error");
 }
 
 async function loadWeather(city) {
+    setWeatherState("loading");
+
     try {
         const data = await getWeather(
             city.latitude,
@@ -218,7 +240,15 @@ async function loadWeather(city) {
         renderWeather(city, data);
     } catch (error) {
         console.error(error);
+
+        showWeatherError(
+            "Проверьте подключение к интернету и попробуйте обновить данные."
+        );
     }
 }
+
+refreshButton.addEventListener("click", () => {
+    loadWeather(testCity);
+});
 
 loadWeather(testCity);
