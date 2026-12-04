@@ -20,14 +20,19 @@ const updated = document.querySelector(".weather-details__updated");
 
 const forecastList = document.querySelector(".forecast__list");
 
+const weatherEmptyMessage = document.querySelector(".weather__empty p");
+const weatherLoadingMessage = document.querySelector(".weather__loading p");
+
+const addCityButton = document.querySelector(".add-city-button");
+const cityModalOverlay = document.querySelector(".city-modal-overlay");
+const cityModalCloseButton = document.querySelector(".city-modal__close");
+
+const cityInput = document.querySelector(".city-form__input");
+const cityFormSubmit = document.querySelector(".city-form__submit");
+
 const WEATHER_API_URL = "https://api.open-meteo.com/v1/forecast";
 
-const testCity = {
-    id: 2988507,
-    name: "Париж",
-    latitude: 48.85,
-    longitude: 2.35
-};
+let currentCity = null;
 
 async function getWeather(latitude, longitude) {
     const params = new URLSearchParams({
@@ -228,6 +233,69 @@ function showWeatherError(message) {
     setWeatherState("error");
 }
 
+function openCityModal() {
+    cityModalOverlay.hidden = false;
+    cityInput.focus();
+}
+
+function closeCityModal() {
+    cityModalOverlay.hidden = true;
+}
+
+function handleGeolocationError() {
+    currentCity = null;
+
+    weatherLoadingMessage.textContent =
+        "Загружаем прогноз погоды...";
+
+    weatherEmptyMessage.textContent =
+        "Не удалось определить местоположение. Добавьте город вручную.";
+
+    addCityButton.disabled = false;
+
+    setWeatherState("empty");
+
+    openCityModal();
+}
+
+function requestGeolocation() {
+    if (!navigator.geolocation) {
+        handleGeolocationError();
+        return;
+    }
+
+    weatherLoadingMessage.textContent =
+        "Определяем ваше местоположение...";
+
+    setWeatherState("loading");
+
+    addCityButton.disabled = true;
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            currentCity = {
+                id: "current",
+                name: "Текущее местоположение",
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            };
+
+            weatherLoadingMessage.textContent =
+                "Загружаем прогноз погоды...";
+
+            addCityButton.disabled = false;
+
+            loadWeather(currentCity);
+        },
+        handleGeolocationError,
+        {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 0
+        }
+    );
+}
+
 async function loadWeather(city) {
     setWeatherState("loading");
 
@@ -248,7 +316,27 @@ async function loadWeather(city) {
 }
 
 refreshButton.addEventListener("click", () => {
-    loadWeather(testCity);
+    if (currentCity) {
+        loadWeather(currentCity);
+    }
 });
 
-loadWeather(testCity);
+addCityButton.addEventListener("click", openCityModal);
+
+cityModalCloseButton.addEventListener("click", closeCityModal);
+
+cityModalOverlay.addEventListener("click", (event) => {
+    if (event.target === cityModalOverlay) {
+        closeCityModal();
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        closeCityModal();
+    }
+});
+
+cityFormSubmit.disabled = true;
+
+requestGeolocation();
