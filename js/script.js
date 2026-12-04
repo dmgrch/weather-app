@@ -1,1 +1,224 @@
-console.log("Weather App работает!");
+const weatherEmpty = document.querySelector(".weather__empty");
+const weatherContent = document.querySelector(".weather__content");
+
+const currentWeatherCity = document.querySelector(".current-weather__city");
+const currentWeatherIcon = document.querySelector(".current-weather__icon");
+const currentWeatherTemperature = document.querySelector(".current-weather__temperature");
+const currentWeatherDescription = document.querySelector(".current-weather__description");
+const currentWeatherMax = document.querySelector(".current-weather__max");
+const currentWeatherMin = document.querySelector(".current-weather__min");
+
+const feelsLike = document.querySelector(".weather-details__feels-like");
+const humidity = document.querySelector(".weather-details__humidity");
+const wind = document.querySelector(".weather-details__wind");
+const updated = document.querySelector(".weather-details__updated");
+
+const forecastList = document.querySelector(".forecast__list");
+
+const WEATHER_API_URL = "https://api.open-meteo.com/v1/forecast";
+
+const testCity = {
+    id: 2988507,
+    name: "Париж",
+    latitude: 48.85,
+    longitude: 2.35
+};
+
+async function getWeather(latitude, longitude) {
+    const params = new URLSearchParams({
+        latitude: latitude,
+        longitude: longitude,
+        current: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+        daily: "weather_code,temperature_2m_max,temperature_2m_min",
+        timezone: "auto",
+        forecast_days: 3
+    });
+
+    const response = await fetch(`${WEATHER_API_URL}?${params}`);
+
+    if (!response.ok) {
+        throw new Error("Не удалось получить прогноз погоды");
+    }
+
+    return await response.json();
+}
+
+function getWeatherInfo(code) {
+    if (code === 0) {
+        return { description: "Ясно", icon: "☀️" };
+    }
+
+    if (code === 1) {
+        return { description: "Преимущественно ясно", icon: "🌤️" };
+    }
+
+    if (code === 2) {
+        return { description: "Переменная облачность", icon: "⛅" };
+    }
+
+    if (code === 3) {
+        return { description: "Пасмурно", icon: "☁️" };
+    }
+
+    if ([45, 48].includes(code)) {
+        return { description: "Туман", icon: "🌫️" };
+    }
+
+    if ([51, 53, 55].includes(code)) {
+        return { description: "Морось", icon: "🌦️" };
+    }
+
+    if ([56, 57, 66, 67].includes(code)) {
+        return { description: "Ледяные осадки", icon: "🌧️" };
+    }
+
+    if ([61, 63, 65].includes(code)) {
+        return { description: "Дождь", icon: "🌧️" };
+    }
+
+    if ([71, 73, 75, 77].includes(code)) {
+        return { description: "Снег", icon: "🌨️" };
+    }
+
+    if ([80, 81, 82].includes(code)) {
+        return { description: "Ливень", icon: "🌧️" };
+    }
+
+    if ([85, 86].includes(code)) {
+        return { description: "Снегопад", icon: "🌨️" };
+    }
+
+    if ([95, 96, 99].includes(code)) {
+        return { description: "Гроза", icon: "⛈️" };
+    }
+
+    return { description: "Нет данных", icon: "—" };
+}
+
+function formatTemperature(value) {
+    if (!Number.isFinite(value)) {
+        return "—";
+    }
+
+    return `${Math.round(value)}°`;
+}
+
+function renderCurrentWeather(city, data) {
+    const current = data.current;
+    const daily = data.daily;
+
+    const weatherInfo = getWeatherInfo(current.weather_code);
+
+    currentWeatherCity.textContent = city.name;
+    currentWeatherIcon.textContent = weatherInfo.icon;
+
+    currentWeatherTemperature.textContent =
+        formatTemperature(current.temperature_2m);
+
+    currentWeatherDescription.textContent =
+        weatherInfo.description;
+
+    currentWeatherMax.textContent =
+        `Макс. ${formatTemperature(daily.temperature_2m_max[0])}`;
+
+    currentWeatherMin.textContent =
+        `Мин. ${formatTemperature(daily.temperature_2m_min[0])}`;
+
+    feelsLike.textContent =
+        formatTemperature(current.apparent_temperature);
+
+    humidity.textContent = Number.isFinite(current.relative_humidity_2m)
+        ? `${current.relative_humidity_2m}%`
+        : "—";
+
+    wind.textContent = Number.isFinite(current.wind_speed_10m)
+        ? `${Math.round(current.wind_speed_10m)} км/ч`
+        : "—";
+
+    updated.textContent = new Date().toLocaleTimeString("ru-RU", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: data.timezone
+    });
+}
+
+function createForecastItem(day, code, minTemperature, maxTemperature) {
+    const weatherInfo = getWeatherInfo(code);
+
+    const item = document.createElement("li");
+    item.className = "forecast-item";
+
+    const info = document.createElement("div");
+    info.className = "forecast-item__info";
+
+    const dayName = document.createElement("span");
+    dayName.className = "forecast-item__day";
+    dayName.textContent = day;
+
+    const description = document.createElement("span");
+    description.className = "forecast-item__description";
+    description.textContent = weatherInfo.description;
+
+    const icon = document.createElement("span");
+    icon.className = "forecast-item__icon";
+    icon.textContent = weatherInfo.icon;
+
+    const min = document.createElement("span");
+    min.className = "forecast-item__min";
+    min.textContent = formatTemperature(minTemperature);
+
+    const max = document.createElement("span");
+    max.className = "forecast-item__max";
+    max.textContent = formatTemperature(maxTemperature);
+
+    info.append(dayName, description);
+    item.append(info, icon, min, max);
+
+    return item;
+}
+
+function renderForecast(data) {
+    const daily = data.daily;
+
+    const days = [
+        "Сегодня",
+        "Завтра",
+        "Послезавтра"
+    ];
+
+    forecastList.replaceChildren();
+
+    for (let index = 0; index < days.length; index++) {
+        const item = createForecastItem(
+            days[index],
+            daily.weather_code[index],
+            daily.temperature_2m_min[index],
+            daily.temperature_2m_max[index]
+        );
+
+        forecastList.append(item);
+    }
+}
+
+function renderWeather(city, data) {
+    renderCurrentWeather(city, data);
+    renderForecast(data);
+
+    weatherEmpty.hidden = true;
+    weatherContent.hidden = false;
+}
+
+async function loadWeather(city) {
+    try {
+        const data = await getWeather(
+            city.latitude,
+            city.longitude
+        );
+
+        renderWeather(city, data);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+loadWeather(testCity);
